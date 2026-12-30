@@ -1,4 +1,3 @@
-
 name: Build APEX Android APK
 
 on:
@@ -11,7 +10,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -24,11 +22,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+          accept-android-sdk-licenses: true
 
       - name: Extract APEX source
         run: |
@@ -36,14 +35,15 @@ jobs:
           unzip -q APEX-Android-Full-Source.zip -d source
           PROJECT_DIR="$(find "$GITHUB_WORKSPACE/source" -name settings.gradle.kts -printf '%h\n' -quit)"
           if [ -z "$PROJECT_DIR" ]; then
-            echo "Could not find Android project in ZIP."
-            find source -maxdepth 4 -type f
+            echo "Android project not found"
             exit 1
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
